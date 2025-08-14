@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>uPVC Byawasai Nepal Quotation Generator</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font for Nepali characters -->
+    <link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+
+
+    <style>
+        /* Custom styles for a polished look */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+            color: #f3f4f6; /* text-gray-200 */
+        }
+        .table-input {
+            background-color: #374151; /* bg-gray-700 */
+            border: 1px solid #4b5563; /* border-gray-600 */
+            color: #f3f4f6;
+            border-radius: 0.375rem; /* rounded-md */
+            padding: 0.5rem 0.75rem;
+            width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .table-input:focus, .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #3b82f6; /* focus:border-blue-500 */
+            box-shadow: 0 0 0 2px #1e40af; /* focus:ring-2 focus:ring-blue-700 */
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.625rem 1.25rem;
+            border-radius: 0.5rem; /* rounded-lg */
+            font-weight: 500;
+            transition: background-color 0.2s, transform 0.1s;
+            cursor: pointer;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-primary:hover { background-color: #1d4ed8; }
+        .btn-secondary { background-color: #4b5563; color: white; }
+        .btn-secondary:hover { background-color: #6b7280; }
+        .btn-danger { background-color: #dc2626; color: white; }
+        .btn-danger:hover { background-color: #b91c1c; }
+        .btn-success { background-color: #16a34a; color: white; }
+        .btn-success:hover { background-color: #15803d; }
+        .card {
+            background-color: #1f2937; /* bg-gray-800 */
+            border-radius: 0.75rem; /* rounded-xl */
+            padding: 1.5rem;
+            border: 1px solid #374151; /* border-gray-700 */
+        }
+        .form-label {
+            display: block;
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 500;
+            color: #9ca3af; /* text-gray-400 */
+            margin-bottom: 0.5rem;
+        }
+        .form-input, .form-textarea {
+            width: 100%;
+            background-color: #374151; /* bg-gray-700 */
+            border: 1px solid #4b5563; /* border-gray-600 */
+            color: #f3f4f6;
+            border-radius: 0.375rem; /* rounded-md */
+            padding: 0.5rem 0.75rem;
+        }
+        .form-textarea {
+            min-height: 200px;
+            font-family: 'Tiro Devanagari Hindi', serif; /* Use Nepali font */
+            font-size: 1rem;
+        }
+        #toast {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translateX(-50%) translateY(200%);
+            background-color: #2563eb; color: white;
+            padding: 1rem 2rem; border-radius: 0.5rem; z-index: 1000;
+            transition: transform 0.5s ease-in-out;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+        #toast.error { background-color: #dc2626; }
+        
+        /* Modal Styles */
+        #confirmationModal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
+        }
+        #confirmationModal.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background-color: #1f2937; /* bg-gray-800 */
+            padding: 2rem; border-radius: 0.75rem; /* rounded-xl */
+            width: 90%; max-width: 400px;
+            text-align: center;
+            transform: scale(0.95);
+            transition: transform 0.3s ease-in-out;
+        }
+        #confirmationModal.show .modal-content { transform: scale(1); }
+        
+        /* Hide arrows from number inputs */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+          -webkit-appearance: none; 
+          margin: 0; 
+        }
+        input[type=number] { -moz-appearance: textfield; }
+
+        @media print {
+            body { background-color: white; color: black; }
+            .card { border: 1px solid #eee; box-shadow: none; background-color: white; }
+            .no-print, footer, #confirmationModal { display: none !important; }
+            .form-input, .table-input, .form-textarea { border-color: #ddd; background-color: #f9f9f9; color: black; }
+            h1, h2, h3, p, td, th { color: black !important; }
+            .bg-gray-900 { background-color: #f3f4f6 !important; }
+            .text-white { color: black !important; }
+            .text-gray-300 { color: #333 !important; }
+            .text-gray-400 { color: #555 !important; }
+            .text-yellow-300 { color: black !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8 no-print">
+            <h1 class="text-3xl sm:text-4xl font-bold text-white">uPVC Byawasai Nepal Quotation Generator</h1>
+            <p class="text-gray-400 mt-2">Create, save, and export professional quotations with ease.</p>
+        </header>
+
+        <!-- Company and Client Details -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-white">Your Company Details</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2"><label for="companyName" class="form-label">Company Name</label><input type="text" id="companyName" class="form-input" placeholder="Your Company Name"></div>
+                    <div class="sm:col-span-2"><label for="companyAddress" class="form-label">Address</label><input type="text" id="companyAddress" class="form-input" placeholder="123 Business Rd, City"></div>
+                    <div><label for="companyContact" class="form-label">Contact No.</label><input type="text" id="companyContact" class="form-input" placeholder="+1 (555) 123-4567"></div>
+                    <div><label for="companyEmail" class="form-label">Email</label><input type="email" id="companyEmail" class="form-input" placeholder="contact@yourcompany.com"></div>
+                    <div><label for="preparedBy" class="form-label">Prepared By</label><input type="text" id="preparedBy" class="form-input" placeholder="Staff Name"></div>
+                    <div><label for="profileBrand" class="form-label">Profile Brand</label><input type="text" id="profileBrand" class="form-input" placeholder="e.g., w97 Turkey, Viko"></div>
+                    <div><label for="vatRegNo" class="form-label">VAT Reg No. (9 digits) / <a href="https://ird.gov.np/pan-search" target="_blank" class="text-blue-400 hover:underline">PAN</a></label><input type="text" id="vatRegNo" class="form-input" placeholder="123456789" maxlength="9"></div>
+                    <div><label for="exciseRegNo" class="form-label">Excise Reg No. (11 digits)</label><input type="text" id="exciseRegNo" class="form-input" placeholder="12345678901" maxlength="11"></div>
+                    <div class="sm:col-span-2 text-sm text-gray-400">
+                        <p>कम्पनीको वैधानिकता यो लिंक मा Click गरेर जाच गर्न सक्नु हुन्छ। <a href="https://ird.gov.np/pan-search" target="_blank" class="text-blue-400 hover:underline">https://ird.gov.np/pan-search</a></p>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-white">Client Details</h2>
+                <div class="space-y-4">
+                    <div><label for="clientName" class="form-label">Client Name</label><input type="text" id="clientName" class="form-input" placeholder="Mr. John Doe"></div>
+                    <div><label for="clientAddress" class="form-label">Address</label><input type="text" id="clientAddress" class="form-input" placeholder="456 Client St, City"></div>
+                    <div><label for="clientContact" class="form-label">Contact No.</label><input type="text" id="clientContact" class="form-input" placeholder="+97798XXXXXXXX"></div>
+                    <div><label for="clientEmail" class="form-label">Email</label><input type="email" id="clientEmail" class="form-input" placeholder="john.doe@example.com"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label for="quoteDate" class="form-label">Quote Date</label><input type="date" id="quoteDate" class="form-input text-gray-400"></div>
+                        <div><label for="validTill" class="form-label">Valid Till</label><input type="date" id="validTill" class="form-input text-gray-400" readonly></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- uPVC Window,Door Frame & Pannel -->
+        <div class="card mb-6">
+            <div class="flex justify-between items-center mb-4">
+                 <h2 class="text-xl font-semibold text-white">uPVC Window,Door Frame & Pannel</h2>
+                 <div class="flex items-center space-x-2 bg-gray-700 p-1 rounded-lg no-print">
+                     <button id="unitFt" class="px-3 py-1 text-sm rounded-md bg-blue-600 text-white">Feet</button>
+                     <button id="unitMm" class="px-3 py-1 text-sm rounded-md text-gray-300">mm</button>
+                 </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="border-b border-gray-600 text-gray-400">
+                        <tr>
+                            <th class="p-3 text-sm font-semibold tracking-wide w-12">S/N</th>
+                            <th class="p-3 text-sm font-semibold tracking-wide min-w-[250px]">uPVC Frame & Pannel</th>
+                            <th id="heightHeader" class="p-3 text-sm font-semibold tracking-wide w-28">Height (ft)</th>
+                            <th id="widthHeader" class="p-3 text-sm font-semibold tracking-wide w-28">Width (ft)</th>
+                            <th class="p-3 text-sm font-semibold tracking-wide w-28">Sq.Ft</th>
+                            <th class="p-3 text-sm font-semibold tracking-wide w-28">Rate</th>
+                            <th class="p-3 text-sm font-semibold tracking-wide w-32">Total</th>
+                            <th class="p-3 text-sm font-semibold tracking-wide w-32">Avg. Rate</th>
+                            <th class="p-3 text-sm font-semibold tracking-wide w-20 no-print">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quoteTableBody"></tbody>
+                    <tfoot id="quoteTableFooter" class="border-t-2 border-gray-600 font-bold">
+                        <!-- Footer row will be injected here by JavaScript -->
+                    </tfoot>
+                </table>
+            </div>
+            <button id="addRow" class="btn btn-primary mt-4 no-print">Add Item</button>
+        </div>
+        
+        <!-- Other Bills -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-white">Hardware & Glass Bill</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label for="hardwareLocks" class="form-label">Hardware & Locks</label><input type="number" id="hardwareLocks" class="table-input" placeholder="0.00"></div>
+                    <div><label for="glass" class="form-label">Glass</label><input type="number" id="glass" class="table-input" placeholder="0.00"></div>
+                    <div><label for="mesh" class="form-label">Mesh</label><input type="number" id="mesh" class="table-input" placeholder="0.00"></div>
+                    <div><label for="puFoam" class="form-label">PU Foam</label><input type="number" id="puFoam" class="table-input" placeholder="0.00"></div>
+                    <div><label for="silicon" class="form-label">Silicon</label><input type="number" id="silicon" class="table-input" placeholder="0.00"></div>
+                    <div><label for="miscHardware" class="form-label">Miscellaneous Hardware</label><input type="number" id="miscHardware" class="table-input" placeholder="0.00"></div>
+                </div>
+            </div>
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-white">Delivery & Fitting Bill</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label for="deliveryCharge" class="form-label">Delivery Charge (within 10km)</label><input type="number" id="deliveryCharge" class="table-input" placeholder="0.00"></div>
+                    <div><label for="loadUnloadCharge" class="form-label">Load/Unload Charge</label><input type="number" id="loadUnloadCharge" class="table-input" placeholder="0.00"></div>
+                    <div><label for="fittingInstallationCharge" class="form-label">Fitting & Installation Charge</label><input type="number" id="fittingInstallationCharge" class="table-input" placeholder="0.00"></div>
+                    <div><label for="miscFittingCharge" class="form-label">Miscellaneous Charge</label><input type="number" id="miscFittingCharge" class="table-input" placeholder="0.00"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="card mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-white">Summary</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
+                <!-- uPVC Summary -->
+                <div class="space-y-2 p-4 bg-gray-900 rounded-lg">
+                    <h3 class="font-semibold text-lg text-blue-400">uPVC Frames Bill</h3>
+                    <div class="flex justify-between text-gray-300"><p>Total uPVC Frame & Pannel Price:</p><p id="upvcSubtotal">0.00</p></div>
+                    <div class="flex justify-between items-center text-gray-300"><p>Excise Duty (5%):</p><p id="exciseDutyAmount">0.00</p></div>
+                    <div class="flex justify-between items-center text-gray-300"><p>VAT (13%):</p><p id="upvcVatAmount">0.00</p></div>
+                    <div class="flex justify-between text-white font-bold text-lg pt-2 border-t border-gray-600"><p>Total Amount With Tax:</p><p id="upvcTotalWithTax">0.00</p></div>
+                </div>
+
+                <!-- Hardware Summary -->
+                <div class="space-y-2 p-4 bg-gray-900 rounded-lg">
+                    <h3 class="font-semibold text-lg text-green-400">Hardware & Glass Bill</h3>
+                    <div class="flex justify-between text-gray-300"><p>Total Hardware and Glass:</p><p id="hardwareSubtotal">0.00</p></div>
+                    <div class="flex justify-between items-center text-gray-300"><p>VAT (13%):</p><p id="hardwareVatAmount">0.00</p></div>
+                    <div class="flex justify-between text-white font-bold text-lg pt-2 border-t border-gray-600"><p>Hardware Price With Tax:</p><p id="hardwareTotalWithTax">0.00</p></div>
+                </div>
+                
+                <!-- Delivery & Fitting Summary -->
+                <div class="space-y-2 p-4 bg-gray-900 rounded-lg">
+                    <h3 class="font-semibold text-lg text-yellow-400">Delivery & Fitting Bill</h3>
+                    <div class="flex justify-between text-gray-300"><p>Total Delivery and Feeting Charge:</p><p id="deliveryFittingSubtotal">0.00</p></div>
+                    <div class="flex justify-between items-center text-gray-300"><p>VAT (13%):</p><p id="deliveryFittingVatAmount">0.00</p></div>
+                    <div class="flex justify-between text-white font-bold text-lg pt-2 border-t border-gray-600"><p>Delivery and Feeting Bill with Tax:</p><p id="deliveryFittingTotalWithTax">0.00</p></div>
+                </div>
+            </div>
+            <div class="mt-6 pt-6 border-t border-gray-700 flex flex-col items-center">
+                <h3 class="text-xl font-bold text-white">uPVC Frames Hardware & Feeting 3 Seprate Bill Price</h3>
+                <p id="grandTotal" class="text-4xl font-extrabold text-yellow-300 mt-2">0.00</p>
+                <div class="mt-4 text-center">
+                    <h4 class="text-lg font-semibold text-white">Single Combine Bill With Vat+Excise</h4>
+                    <p id="singleCombineBillTotal" class="text-2xl font-bold text-cyan-400 mt-1">0.00</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Terms and Conditions -->
+        <div class="card mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-white">Terms & Conditions (सर्त तथा नियमहरू)</h2>
+            <textarea id="termsConditions" class="form-textarea"></textarea>
+        </div>
+
+        <!-- Controls Section Footer -->
+        <footer class="card mt-6 no-print">
+            <h2 class="text-xl font-semibold mb-4 text-white">Actions</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3">
+                <button id="printQuote" class="btn btn-secondary">Print</button>
+                <button id="savePdf" class="btn btn-primary">Save PDF</button>
+                <button id="saveJson" class="btn btn-secondary">Save JSON</button>
+                <button onclick="document.getElementById('loadJsonInput').click();" class="btn btn-secondary">Load JSON</button>
+                <input type="file" id="loadJsonInput" class="hidden" accept=".json">
+                <button id="saveBrowser" class="btn btn-secondary">Save to Browser</button>
+                <button id="loadBrowser" class="btn btn-secondary">Load from Browser</button>
+                <button id="sendWhatsapp" class="btn btn-success">Send via WhatsApp</button>
+                <button id="clearAll" class="btn btn-danger">Clear All Data</button>
+            </div>
+        </footer>
+    </div>
+    
+    <div class="text-center text-gray-500 text-sm mt-4 pb-4 no-print">
+        <p>Design & Develop by: Rohit dahal</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="no-print">
+        <div class="modal-content">
+            <h3 class="text-lg font-bold text-white mb-4">Are you sure?</h3>
+            <p class="text-gray-400 mb-6">This will clear all data on the page. This action cannot be undone.</p>
+            <div class="flex justify-center gap-4">
+                <button id="cancelClear" class="btn btn-secondary">Cancel</button>
+                <button id="confirmClear" class="btn btn-danger">Yes, Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- CONSTANTS ---
+            const HARDWARE_RATES = {
+                hardwareLocks: 118.75, glass: 125, mesh: 25,
+                puFoam: 10, silicon: 20, miscHardware: 0
+            };
+
+            const FITTING_RATES = {
+                deliveryCharge: 50, loadUnloadCharge: 10,
+                fittingInstallationCharge: 75
+            };
+            
+            const DEFAULT_TERMS = `1. दर र आकार सम्बन्धी सर्तहरू
+हाम्रो दिइएको दर Standard Size का झ्याल–ढोका का लागि मात्र हो।
+Standard Size भन्दा सानो झ्याल–ढोका भएमा, Below Size अनुसार अतिरिक्त प्रतिशत थप गरिनेछ (10% – 40% सम्म)।
+Standard Size तालिका:
+Product Name - Standard Size - Below S Size - Extra %
+FIX (Single Glass) - 10 sq - 8 / 6 / 4 / 2 sq - +10% / +20% / +30% / +40%
+Sliding Window/Door - 27 sq - 25 / 20 / 15 / 10 sq - +10% / +20% / +30% / +40%
+Casement Window - 18 sq - 16 / 14 / 12 / 10 sq - +10% / +20% / +30% / +40%
+Casement Door - 18 sq - 16 / 14 / 12 / 10 sq - +10% / +20% / +30% / +40%
+Louvers - 10 sq - 8 / 6 / 4 / 2 sq - +10% / +20% / +30% / +40%
+Partition (Single Glass) - 10 sq - 8 / 6 / 4 / 2 sq - +10% / +20% / +30% / +40%
+
+2. भुक्तानीका सर्तहरू
+काम सुरु गर्न कम्तिमा ५०% अग्रिम भुक्तानी अनिवार्य।
+५०% भुक्तानी पछि १५ दिनभित्र फ्रेम फिट गरिनेछ।
+९०% भुक्तानी पछि १५ दिनभित्र पल्ला वा सिसा फिट गरिनेछ।
+१००% भुक्तानी पछि ७ दिनभित्र जाली पल्ला फिट गरिनेछ।
+अत्यावश्यक अवस्थामा ९०% भुक्तानीमा सम्पूर्ण काम सक्न सकिने, बाँकी १०% जाली पल्ला फिट गर्नु अघि भुक्तानी गर्नु पर्नेछ।
+भुक्तानी समयमा नगरेमा काम रोक्न सकिनेछ।
+Outstanding वा उधारो सुविधा उपलब्ध छैन।
+Toughened Glass को अर्डर भएमा १५–३० दिन अतिरिक्त समय लाग्न सक्छ।
+
+3. Product सम्बन्धी अतिरिक्त जानकारी
+सबै दरहरू अनुमानित हुन्, Design वा Hardware परिवर्तन भएमा फरक पर्न सक्छ।
+Measurement पछि Size वा Design परिवर्तन भएमा वा Marble/Tiles ले Size परिवर्तन भएमा, तयार भएको सामानको सम्पूर्ण लागत ग्राहकले तिर्नु पर्नेछ।
+Sliding झ्याल–ढोकामा मात्र Fiber (नायलॉन) जाली पल्ला समावेश, Steel जालीका लागि अतिरिक्त शुल्क लाग्नेछ।
+Sliding मा १ भन्दा बढी Fiber (नायलॉन) जाली पल्ला आवश्यक भएमा अतिरिक्त शुल्क लाग्नेछ।
+Sliding मा Moon Lock मात्र, Casement मा साधारण Handle र 5mm सादा Glass मात्र समावेश।
+Color वा Frosted Glass, Thickness परिवर्तन भएमा अतिरिक्त शुल्क लाग्नेछ।
+Delivery Charge दरमा समावेश छैन।
+PU Foam र Silicon को मूल्य दरमा समावेश छैन (अतिरिक्त शुल्क लाग्नेछ)।
+काठमाडौं बाहिरका लागि ढुवानी खर्च, मिस्त्रीको यातायात, खाना र बासको व्यवस्था ग्राहकले गर्नु पर्नेछ।
+UPVC झ्याल–ढोकामा भएको Sticker ग्राहकले आफैं निकाल्नु पर्नेछ; गाह्रो ठाउँमा फिट गर्दा भने मात्र निकालिनेछ।
+Marble, Granite वा Tile भएको ठाउँमा फिटिङ गर्दा सकेसम्म जतन गरिनेछ; फुटेमा वा चर्केमा कम्पनी जिम्मेवार हुने छैन।
+यदि झ्याल–ढोका फिट गर्न Scaffolding आवश्यक परेमा ग्राहकले आफैं व्यवस्था गर्नुपर्ने वा छुट्टै चार्ज लाग्नेछ (यो बिलमा समावेश छैन)।`;
+
+
+            // --- DATA ---
+            const products = [
+                { name: "Sliding Win 88/90mm+57mmMoon Lock", rate: 360 }, { name: "Sliding Win 97/99+66mm Moon Lock", rate: 440 },
+                { name: "Sliding Win 108/112+66 Moon Lock", rate: 440 }, { name: "Sliding Door 88/90mm+80mm Sash", rate: 400 },
+                { name: "Sliding Door 97/99mm+80mm Sash", rate: 590 }, { name: "Sliding Door 108/112mm+80mm Sash", rate: 590 },
+                { name: "Fix Frame 60mm", rate: 275 }, { name: "Fix Frame 88/90mm", rate: 300 }, { name: "Louvers", rate: 350 },
+                { name: "Casment Window 60mm+76mm", rate: 400 }, { name: "Casment Door 60mm+76mm No key", rate: 400 },
+                { name: "Door 60mm+104mm With Key Lock", rate: 475 },
+            ];
+
+            let quoteItems = [];
+            let hardwareItems = {};
+            let deliveryFittingItems = {};
+            let currentUnit = 'ft';
+
+            // --- DOM ELEMENTS ---
+            const quoteTableBody = document.getElementById('quoteTableBody');
+            const quoteTableFooter = document.getElementById('quoteTableFooter');
+            const addRowBtn = document.getElementById('addRow');
+            const printQuoteBtn = document.getElementById('printQuote');
+            const toast = document.getElementById('toast');
+            const quoteDateInput = document.getElementById('quoteDate');
+            const validTillInput = document.getElementById('validTill');
+            const vatRegNoInput = document.getElementById('vatRegNo');
+            const exciseRegNoInput = document.getElementById('exciseRegNo');
+            const confirmationModal = document.getElementById('confirmationModal');
+            const confirmClearBtn = document.getElementById('confirmClear');
+            const cancelClearBtn = document.getElementById('cancelClear');
+            const termsConditionsInput = document.getElementById('termsConditions');
+
+            // --- FUNCTIONS ---
+
+            const showToast = (message, type = 'info', duration = 3000) => {
+                toast.textContent = message;
+                toast.className = 'show';
+                toast.classList.remove('error'); // Reset error class
+                if (type === 'error') {
+                    toast.classList.add('error');
+                }
+                setTimeout(() => {
+                    toast.className = '';
+                }, duration);
+            };
+
+            const renderTable = (overallAvgRate) => {
+                quoteTableBody.innerHTML = '';
+                if (quoteItems.length === 0) {
+                    quoteTableBody.innerHTML = `<tr><td colspan="9" class="text-center p-8 text-gray-500">No items added. Click 'Add Item' to start.</td></tr>`;
+                } else {
+                    quoteItems.forEach((item, index) => {
+                        item.avgRate = overallAvgRate;
+                        const row = document.createElement('tr');
+                        row.className = 'border-b border-gray-700 hover:bg-gray-800';
+                        const displayHeight = currentUnit === 'ft' ? item.height : (item.height * 304.8).toFixed(1);
+                        const displayWidth = currentUnit === 'ft' ? item.width : (item.width * 304.8).toFixed(1);
+
+                        row.innerHTML = `
+                            <td class="p-3 text-gray-300">${index + 1}</td>
+                            <td class="p-3">
+                                <select class="table-input" data-index="${index}" data-field="product">
+                                    <option value="">Select a product</option>
+                                    ${products.map(p => `<option value="${p.name}" ${item.product === p.name ? 'selected' : ''}>${p.name}</option>`).join('')}
+                                </select>
+                            </td>
+                            <td class="p-3"><input type="number" class="table-input" value="${displayHeight}" data-index="${index}" data-field="height" placeholder="0.0" min="0"></td>
+                            <td class="p-3"><input type="number" class="table-input" value="${displayWidth}" data-index="${index}" data-field="width" placeholder="0.0" min="0"></td>
+                            <td class="p-3 text-gray-300">${item.sqft.toFixed(2)}</td>
+                            <td class="p-3"><input type="number" class="table-input" value="${item.rate}" data-index="${index}" data-field="rate" placeholder="0.0" min="0"></td>
+                            <td class="p-3 font-semibold text-white">${item.total.toFixed(2)}</td>
+                            <td class="p-3 text-gray-300">${item.avgRate.toFixed(2)}</td>
+                            <td class="p-3 no-print"><button class="btn btn-danger btn-sm p-2" data-index="${index}"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg></button></td>
+                        `;
+                        quoteTableBody.appendChild(row);
+                    });
+                }
+            };
+            
+            const renderTableFooter = (totalSqFt, upvcSubtotal) => {
+                quoteTableFooter.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="p-3 text-right">Totals</td>
+                        <td class="p-3">${totalSqFt.toFixed(2)}</td>
+                        <td class="p-3"></td>
+                        <td class="p-3">${upvcSubtotal.toFixed(2)}</td>
+                        <td colspan="2"></td>
+                    </tr>
+                `;
+            };
+
+            const autoCalculateAndRender = () => {
+                try {
+                    const totalSqFt = quoteItems.reduce((sum, item) => sum + item.sqft, 0);
+                    for (const key in HARDWARE_RATES) {
+                        document.getElementById(key).value = (totalSqFt * HARDWARE_RATES[key]).toFixed(2);
+                    }
+                    for (const key in FITTING_RATES) {
+                        document.getElementById(key).value = (totalSqFt * FITTING_RATES[key]).toFixed(2);
+                    }
+                    calculateTotals();
+                } catch (error) {
+                    console.error("Error in auto-calculation:", error);
+                    showToast("An error occurred during auto-calculation.", "error");
+                }
+            };
+
+            const calculateTotals = () => {
+                try {
+                    updateHardwareItems();
+                    updateDeliveryFittingItems();
+                    
+                    const totalSqFt = quoteItems.reduce((sum, item) => sum + item.sqft, 0);
+                    
+                    // Subtotals
+                    const upvcSubtotal = quoteItems.reduce((sum, item) => sum + item.total, 0);
+                    const hardwareSubtotal = Object.values(hardwareItems).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                    const deliveryFittingSubtotal = Object.values(deliveryFittingItems).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                    
+                    document.getElementById('upvcSubtotal').textContent = upvcSubtotal.toFixed(2);
+                    document.getElementById('hardwareSubtotal').textContent = hardwareSubtotal.toFixed(2);
+                    document.getElementById('deliveryFittingSubtotal').textContent = deliveryFittingSubtotal.toFixed(2);
+
+                    // Calculate individual tax amounts for display
+                    const exciseDutyAmount = upvcSubtotal * 0.05;
+                    const upvcWithExcise = upvcSubtotal + exciseDutyAmount;
+                    const upvcVatAmount = upvcWithExcise * 0.13;
+                    const upvcTotalWithTax = upvcWithExcise + upvcVatAmount;
+                    if(document.getElementById('exciseDutyAmount')) document.getElementById('exciseDutyAmount').textContent = exciseDutyAmount.toFixed(2);
+                    if(document.getElementById('upvcVatAmount')) document.getElementById('upvcVatAmount').textContent = upvcVatAmount.toFixed(2);
+                    if(document.getElementById('upvcTotalWithTax')) document.getElementById('upvcTotalWithTax').textContent = upvcTotalWithTax.toFixed(2);
+
+                    const hardwareVatAmount = hardwareSubtotal * 0.13;
+                    const hardwareTotalWithTax = hardwareSubtotal + hardwareVatAmount;
+                    if(document.getElementById('hardwareVatAmount')) document.getElementById('hardwareVatAmount').textContent = hardwareVatAmount.toFixed(2);
+                    if(document.getElementById('hardwareTotalWithTax')) document.getElementById('hardwareTotalWithTax').textContent = hardwareTotalWithTax.toFixed(2);
+                    
+                    const deliveryFittingVatAmount = deliveryFittingSubtotal * 0.13;
+                    const deliveryFittingTotalWithTax = deliveryFittingSubtotal + deliveryFittingVatAmount;
+                    if(document.getElementById('deliveryFittingVatAmount')) document.getElementById('deliveryFittingVatAmount').textContent = deliveryFittingVatAmount.toFixed(2);
+                    if(document.getElementById('deliveryFittingTotalWithTax')) document.getElementById('deliveryFittingTotalWithTax').textContent = deliveryFittingTotalWithTax.toFixed(2);
+
+                    // Grand Total Calculation (sum of individual taxed totals)
+                    const grandTotal = upvcTotalWithTax + hardwareTotalWithTax + deliveryFittingTotalWithTax;
+                    document.getElementById('grandTotal').textContent = grandTotal.toFixed(2);
+
+                    // Single Combine Bill Calculation
+                    const singleCombineBill = (upvcSubtotal + hardwareSubtotal + deliveryFittingSubtotal) * 1.1865;
+                    document.getElementById('singleCombineBillTotal').textContent = singleCombineBill.toFixed(2);
+
+                    const overallAvgRate = totalSqFt > 0 ? grandTotal / totalSqFt : 0;
+
+                    // Render tables with new values
+                    renderTable(overallAvgRate);
+                    renderTableFooter(totalSqFt, upvcSubtotal);
+                } catch (error) {
+                    console.error("Error in calculateTotals:", error);
+                    showToast("An error occurred during total calculation.", "error");
+                }
+            };
+
+            const addRow = () => {
+                if (vatRegNoInput.value.length !== 9) { showToast('Please enter a valid 9-digit VAT Reg No.', 'error'); vatRegNoInput.focus(); return; }
+                if (exciseRegNoInput.value.length !== 11) { showToast('Please enter a valid 11-digit Excise Reg No.', 'error'); exciseRegNoInput.focus(); return; }
+                quoteItems.push({ product: '', height: 0, width: 0, sqft: 0, rate: 0, total: 0, avgRate: 0 });
+                autoCalculateAndRender();
+            };
+
+            const updateItem = (index, field, value) => {
+                const item = quoteItems[index];
+                if (!item) return;
+                if (field === 'product') {
+                    item.product = value;
+                    const product = products.find(p => p.name === value);
+                    item.rate = product ? product.rate : 0;
+                } else {
+                    let valueInFeet = parseFloat(value) || 0;
+                    if (currentUnit === 'mm' && (field === 'height' || field === 'width')) {
+                        valueInFeet = valueInFeet / 304.8;
+                    }
+                    item[field] = Math.max(0, valueInFeet);
+                }
+                item.sqft = item.height * item.width;
+                item.total = item.sqft * item.rate;
+                autoCalculateAndRender();
+            };
+            
+            const updateHardwareItems = () => {
+                hardwareItems = {
+                    hardwareLocks: parseFloat(document.getElementById('hardwareLocks').value) || 0,
+                    glass: parseFloat(document.getElementById('glass').value) || 0,
+                    mesh: parseFloat(document.getElementById('mesh').value) || 0,
+                    puFoam: parseFloat(document.getElementById('puFoam').value) || 0,
+                    silicon: parseFloat(document.getElementById('silicon').value) || 0,
+                    miscHardware: parseFloat(document.getElementById('miscHardware').value) || 0,
+                };
+            };
+            
+            const updateDeliveryFittingItems = () => {
+                deliveryFittingItems = {
+                    deliveryCharge: parseFloat(document.getElementById('deliveryCharge').value) || 0,
+                    loadUnloadCharge: parseFloat(document.getElementById('loadUnloadCharge').value) || 0,
+                    fittingInstallationCharge: parseFloat(document.getElementById('fittingInstallationCharge').value) || 0,
+                    miscFittingCharge: parseFloat(document.getElementById('miscFittingCharge').value) || 0,
+                };
+            };
+            
+            const updateValidityDate = () => {
+                const quoteDate = new Date(quoteDateInput.value);
+                if (!isNaN(quoteDate.getTime())) {
+                    quoteDate.setDate(quoteDate.getDate() + 15);
+                    validTillInput.value = quoteDate.toISOString().split('T')[0];
+                }
+            };
+
+            const getFullState = () => {
+                updateHardwareItems();
+                updateDeliveryFittingItems();
+                return {
+                    quoteItems, hardwareItems, deliveryFittingItems, currentUnit,
+                    companyDetails: {
+                        name: document.getElementById('companyName').value, address: document.getElementById('companyAddress').value,
+                        contact: document.getElementById('companyContact').value, email: document.getElementById('companyEmail').value,
+                        profileBrand: document.getElementById('profileBrand').value, preparedBy: document.getElementById('preparedBy').value,
+                        vatRegNo: vatRegNoInput.value, exciseRegNo: exciseRegNoInput.value,
+                    },
+                    clientDetails: {
+                        name: document.getElementById('clientName').value, address: document.getElementById('clientAddress').value,
+                        contact: document.getElementById('clientContact').value, email: document.getElementById('clientEmail').value,
+                        date: quoteDateInput.value,
+                    },
+                    terms: termsConditionsInput.value
+                };
+            };
+            
+            const loadFullState = (state) => {
+                quoteItems = state.quoteItems || [];
+                hardwareItems = state.hardwareItems || {};
+                deliveryFittingItems = state.deliveryFittingItems || {};
+                currentUnit = state.currentUnit || 'ft';
+
+                const cd = state.companyDetails || {};
+                document.getElementById('companyName').value = cd.name || '';
+                document.getElementById('companyAddress').value = cd.address || '';
+                document.getElementById('companyContact').value = cd.contact || '';
+                document.getElementById('companyEmail').value = cd.email || '';
+                document.getElementById('profileBrand').value = cd.profileBrand || '';
+                document.getElementById('preparedBy').value = cd.preparedBy || '';
+                vatRegNoInput.value = cd.vatRegNo || '';
+                exciseRegNoInput.value = cd.exciseRegNo || '';
+                
+                const cld = state.clientDetails || {};
+                document.getElementById('clientName').value = cld.name || '';
+                document.getElementById('clientAddress').value = cld.address || '';
+                document.getElementById('clientContact').value = cld.contact || '';
+                document.getElementById('clientEmail').value = cld.email || '';
+                quoteDateInput.value = cld.date || new Date().toISOString().split('T')[0];
+
+                termsConditionsInput.value = state.terms || DEFAULT_TERMS;
+
+                Object.keys(hardwareItems).forEach(key => { if(document.getElementById(key)) document.getElementById(key).value = hardwareItems[key] || 0; });
+                Object.keys(deliveryFittingItems).forEach(key => { if(document.getElementById(key)) document.getElementById(key).value = deliveryFittingItems[key] || 0; });
+                
+                updateValidityDate();
+                toggleUnit(currentUnit);
+                calculateTotals();
+            };
+            
+            const sanitizeFilename = (name) => {
+                return name.replace(/[^a-z0-9_-\s]/gi, '_').replace(/[\s]/g, '_');
+            }
+
+            const saveAsPdf = () => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    const state = getFullState();
+                    const { companyDetails, clientDetails, terms } = state;
+
+                    // Add a font that supports Nepali. jsPDF's default fonts do not.
+                    // This relies on the user having a common font like Arial installed.
+                    // For perfect rendering, a .ttf file must be embedded, which is complex.
+                    doc.addFont('Arial', 'Arial', 'normal');
+                    
+                    // Header
+                    doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
+                    doc.text(companyDetails.name || 'uPVC Byawasai Nepal', 105, 15, { align: 'center' });
+                    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+                    doc.text(companyDetails.address || 'Company Address', 105, 21, { align: 'center' });
+                    doc.text(`Contact: ${companyDetails.contact || ''} | Email: ${companyDetails.email || ''}`, 105, 26, { align: 'center' });
+                    doc.text(`VAT: ${companyDetails.vatRegNo} | Excise: ${companyDetails.exciseRegNo}`, 105, 31, { align: 'center' });
+                    doc.setLineWidth(0.5); doc.line(14, 35, 196, 35);
+                    doc.setFontSize(16); doc.setFont('helvetica', 'bold');
+                    doc.text('Quotation', 105, 45, { align: 'center' });
+
+                    // Client Details
+                    doc.autoTable({
+                        startY: 50, theme: 'plain', styles: { fontSize: 10, font: 'helvetica' },
+                        body: [
+                            [{content: 'Client Name:', styles: {fontStyle: 'bold'}}, clientDetails.name || '', {content: 'Quote Date:', styles: {fontStyle: 'bold'}}, clientDetails.date || ''],
+                            [{content: 'Address:', styles: {fontStyle: 'bold'}}, clientDetails.address || '', {content: 'Valid Till:', styles: {fontStyle: 'bold'}}, validTillInput.value || ''],
+                            [{content: 'Contact:', styles: {fontStyle: 'bold'}}, clientDetails.contact || '', {content: 'Prepared By:', styles: {fontStyle: 'bold'}}, companyDetails.preparedBy || ''],
+                            [{content: 'Email:', styles: {fontStyle: 'bold'}}, clientDetails.email || '', {content: 'Profile Brand:', styles: {fontStyle: 'bold'}}, companyDetails.profileBrand || ''],
+                        ],
+                    });
+
+                    // uPVC Items Table
+                    const upvcHead = [['S/N', 'uPVC Frame & Pannel', 'H(ft)', 'W(ft)', 'Sq.Ft', 'Rate', 'Total', 'Avg Rate']];
+                    const upvcBody = quoteItems.map((item, i) => [i + 1, item.product, item.height.toFixed(2), item.width.toFixed(2), item.sqft.toFixed(2), item.rate.toFixed(2), item.total.toFixed(2), item.avgRate.toFixed(2)]);
+                    const totalSqFt = quoteItems.reduce((sum, item) => sum + item.sqft, 0);
+                    const upvcSubtotal = quoteItems.reduce((sum, item) => sum + item.total, 0);
+                    const upvcFoot = [['Totals', '', '', '', totalSqFt.toFixed(2), '', upvcSubtotal.toFixed(2), '']];
+
+                    doc.autoTable({
+                        head: upvcHead, body: upvcBody, foot: upvcFoot, startY: doc.autoTable.previous.finalY + 5,
+                        headStyles: { fillColor: [37, 99, 235], font: 'helvetica' },
+                        footStyles: { fillColor: [30, 41, 59], fontStyle: 'bold', font: 'helvetica' },
+                        styles: { font: 'helvetica' },
+                        didDrawPage: (data) => {
+                            doc.setFontSize(12); doc.setFont('helvetica', 'bold');
+                            doc.text('uPVC Window,Door Frame & Pannel', data.settings.margin.left, data.cursor.y - 5);
+                        }
+                    });
+                    
+                    let finalY = doc.autoTable.previous.finalY;
+
+                    if (finalY > 180) { doc.addPage(); finalY = 10; }
+
+                    doc.setFontSize(12); doc.setFont('helvetica', 'bold');
+                    doc.text('Billing Summary', 14, finalY + 10);
+                    finalY += 15;
+
+                    const grandSubtotal = parseFloat(document.getElementById('upvcSubtotal').textContent) + parseFloat(document.getElementById('hardwareSubtotal').textContent) + parseFloat(document.getElementById('deliveryFittingSubtotal').textContent);
+                    const grandTotal = parseFloat(document.getElementById('grandTotal').textContent);
+                    const totalTax = grandTotal - grandSubtotal;
+
+                    const summaryBody = [
+                        ['Total uPVC Frame & Pannel Price', document.getElementById('upvcSubtotal').textContent],
+                        ['Total Hardware and Glass', document.getElementById('hardwareSubtotal').textContent],
+                        ['Total Delivery and Feeting Charge', document.getElementById('deliveryFittingSubtotal').textContent],
+                        [{content: 'Total Subtotal', styles:{fontStyle: 'bold'}}, {content: grandSubtotal.toFixed(2), styles:{fontStyle: 'bold'}}],
+                        ['Combined VAT + Excise', totalTax.toFixed(2)],
+                    ];
+
+                    doc.autoTable({
+                        body: summaryBody, startY: finalY, theme: 'striped',
+                        columnStyles: { 0: { halign: 'right' }, 1: { halign: 'right' } },
+                        styles: { font: 'helvetica' },
+                    });
+                    finalY = doc.autoTable.previous.finalY;
+
+                    doc.autoTable({
+                        body: [[
+                            {content: 'uPVC Frames Hardware & Feeting 3 Seprate Bill Price', styles: {fontStyle: 'bold', fontSize: 12, halign: 'right'}},
+                            {content: document.getElementById('grandTotal').textContent, styles: {fontStyle: 'bold', fontSize: 12, halign: 'right'}}
+                        ]],
+                        startY: finalY + 2, theme: 'plain', styles: { font: 'helvetica' }
+                    });
+                    finalY = doc.autoTable.previous.finalY;
+
+                    doc.autoTable({
+                        body: [[
+                            {content: 'Single Combine Bill With Vat+Excise', styles: {fontStyle: 'bold', fontSize: 12, halign: 'right'}},
+                            {content: document.getElementById('singleCombineBillTotal').textContent, styles: {fontStyle: 'bold', fontSize: 12, halign: 'right'}}
+                        ]],
+                        startY: finalY, theme: 'plain', styles: { font: 'helvetica' }
+                    });
+                    finalY = doc.autoTable.previous.finalY;
+
+                    if (terms) {
+                        if (finalY > 220) { doc.addPage(); finalY = 10; }
+                        doc.setFont('Arial', 'normal'); // Use a font that supports Nepali
+                        doc.setFontSize(10);
+                        doc.text('Terms & Conditions (सर्त तथा नियमहरू):', 14, finalY + 10);
+                        const splitTerms = doc.splitTextToSize(terms, 180);
+                        doc.text(splitTerms, 14, finalY + 16);
+                        finalY = finalY + 16 + (splitTerms.length * 4);
+                    }
+
+                    if (finalY > 270) { doc.addPage(); finalY = 10; }
+                    doc.setFont('Arial', 'normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor(0, 0, 255);
+                    doc.textWithLink('कम्पनीको वैधानिकता यो लिंक मा Click गरेर जाच गर्न सक्नु हुन्छ।', 14, finalY + 10, {
+                        url: 'https://ird.gov.np/pan-search'
+                    });
+                    doc.setTextColor(0, 0, 0);
+                    
+                    const filename = `Quotation-${sanitizeFilename(clientDetails.name || 'Client')}-${clientDetails.date || ''}.pdf`;
+                    doc.save(filename);
+                    showToast('PDF generated successfully!');
+                } catch (error) {
+                    console.error("PDF Generation Error:", error);
+                    showToast('Could not generate PDF. See console for details.', 'error');
+                }
+            };
+            
+            const showClearConfirmation = () => confirmationModal.classList.add('show');
+            const hideClearConfirmation = () => confirmationModal.classList.remove('show');
+
+            const clearAllData = () => {
+                document.querySelectorAll('input[type="text"], input[type="email"], input[type="number"], input[type="date"], textarea').forEach(input => {
+                    if (input.id !== 'termsConditions') {
+                        input.value = '';
+                    }
+                });
+                termsConditionsInput.value = DEFAULT_TERMS;
+                quoteItems = [];
+                try {
+                    localStorage.removeItem('upvcQuoteData');
+                } catch (error) {
+                    console.error("Could not clear browser storage:", error);
+                }
+                init();
+                showToast('All data has been cleared.');
+                hideClearConfirmation();
+            };
+            
+            const saveToBrowser = () => {
+                try {
+                    localStorage.setItem('upvcQuoteData', JSON.stringify(getFullState()));
+                    showToast('Data saved to browser successfully!');
+                } catch (error) {
+                    console.error("Save to Browser Error:", error);
+                    showToast('Could not save to browser. Storage might be full or disabled.', 'error');
+                }
+            };
+
+            const loadFromBrowser = () => {
+                try {
+                    const savedData = localStorage.getItem('upvcQuoteData');
+                    if (savedData) {
+                        loadFullState(JSON.parse(savedData));
+                        showToast('Data loaded from browser.');
+                    } else {
+                        showToast('No saved data found in browser.', 'info');
+                    }
+                } catch (error) {
+                    console.error("Load from Browser Error:", error);
+                    showToast('Could not load data from browser. Data may be corrupt.', 'error');
+                }
+            };
+
+            const saveAsJson = () => {
+                try {
+                    const state = getFullState();
+                    const dataStr = JSON.stringify(state, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const a = document.createElement('a');
+                    const filename = `Quotation-${sanitizeFilename(state.clientDetails.name || 'Client')}-${state.clientDetails.date || ''}.json`;
+                    a.href = URL.createObjectURL(blob);
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(a.href);
+                    showToast('JSON file download initiated.');
+                } catch (error) {
+                    console.error("Save as JSON Error:", error);
+                    showToast('Could not save JSON file.', 'error');
+                }
+            };
+
+            const loadFromJson = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        loadFullState(JSON.parse(e.target.result));
+                        showToast('Data loaded from JSON file.');
+                    } catch (err) {
+                        console.error("Load from JSON error:", err);
+                        showToast('Invalid or corrupted JSON file.', 'error');
+                    }
+                };
+                reader.readAsText(file);
+                event.target.value = ''; // Reset file input
+            };
+            
+            const sendWhatsapp = () => {
+                const clientContact = document.getElementById('clientContact').value.replace(/\D/g, '');
+                if (!clientContact) { showToast('Please enter a client contact number.', 'error'); return; }
+                const message = `Dear ${document.getElementById('clientName').value || 'Client'},\n\nHere is your quotation summary from ${document.getElementById('companyName').value || 'us'}:\n\n*Grand Total: NPR ${document.getElementById('grandTotal').textContent}*\n\nPlease see the PDF for details.\nThank you!`;
+                window.open(`https://wa.me/${clientContact}?text=${encodeURIComponent(message)}`, '_blank');
+            };
+
+            const toggleUnit = (unit) => {
+                currentUnit = unit;
+                const unitFtBtn = document.getElementById('unitFt');
+                const unitMmBtn = document.getElementById('unitMm');
+                const heightHeader = document.getElementById('heightHeader');
+                const widthHeader = document.getElementById('widthHeader');
+                if (unit === 'ft') {
+                    unitFtBtn.classList.add('bg-blue-600', 'text-white'); unitFtBtn.classList.remove('text-gray-300');
+                    unitMmBtn.classList.remove('bg-blue-600', 'text-white'); unitMmBtn.classList.add('text-gray-300');
+                    heightHeader.textContent = 'Height (ft)'; widthHeader.textContent = 'Width (ft)';
+                } else {
+                    unitMmBtn.classList.add('bg-blue-600', 'text-white'); unitMmBtn.classList.remove('text-gray-300');
+                    unitFtBtn.classList.remove('bg-blue-600', 'text-white'); unitFtBtn.classList.add('text-gray-300');
+                    heightHeader.textContent = 'Height (mm)'; widthHeader.textContent = 'Width (mm)';
+                }
+                autoCalculateAndRender();
+            };
+            
+            // --- EVENT LISTENERS ---
+            document.getElementById('savePdf').addEventListener('click', saveAsPdf);
+            document.getElementById('saveJson').addEventListener('click', saveAsJson);
+            document.getElementById('loadJsonInput').addEventListener('change', loadFromJson);
+            document.getElementById('saveBrowser').addEventListener('click', saveToBrowser);
+            document.getElementById('loadBrowser').addEventListener('click', loadFromBrowser);
+            document.getElementById('sendWhatsapp').addEventListener('click', sendWhatsapp);
+            document.getElementById('clearAll').addEventListener('click', showClearConfirmation);
+            
+            confirmClearBtn.addEventListener('click', clearAllData);
+            cancelClearBtn.addEventListener('click', hideClearConfirmation);
+            confirmationModal.addEventListener('click', (e) => {
+                if (e.target.id === 'confirmationModal') hideClearConfirmation();
+            });
+
+            addRowBtn.addEventListener('click', addRow);
+            printQuoteBtn.addEventListener('click', () => window.print());
+            quoteDateInput.addEventListener('change', updateValidityDate);
+            document.getElementById('unitFt').addEventListener('click', () => toggleUnit('ft'));
+            document.getElementById('unitMm').addEventListener('click', () => toggleUnit('mm'));
+
+            quoteTableBody.addEventListener('change', (e) => {
+                const target = e.target;
+                if (target.tagName === 'INPUT' || target.tagName === 'SELECT') {
+                    updateItem(target.dataset.index, target.dataset.field, target.value);
+                }
+            });
+            
+            quoteTableBody.addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (button && button.dataset.index) {
+                    quoteItems.splice(button.dataset.index, 1);
+                    autoCalculateAndRender();
+                }
+            });
+
+            const manualInputs = document.querySelectorAll('#hardwareLocks, #glass, #mesh, #puFoam, #silicon, #miscHardware, #deliveryCharge, #loadUnloadCharge, #fittingInstallationCharge, #miscFittingCharge');
+            manualInputs.forEach(input => {
+                input.addEventListener('input', calculateTotals);
+            });
+            
+            // --- INITIALIZATION ---
+            const init = () => {
+                quoteDateInput.value = new Date().toISOString().split('T')[0];
+                termsConditionsInput.value = DEFAULT_TERMS;
+                updateValidityDate();
+                toggleUnit('ft');
+                calculateTotals();
+            };
+
+            init();
+        });
+    </script>
+</body>
+</html>
